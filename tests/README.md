@@ -11,11 +11,11 @@ mục "Môi trường làm việc"):
 
 | Mục | TV1 | TV2 | TV3 |
 |---|---|---|---|
-| Tên | ........ | ........ | ........ |
-| `uname -sr` | ........ | ........ | ........ |
-| `uname -m` | ........ | ........ | ........ |
-| `cc --version` (dòng đầu) | ........ | ........ | ........ |
-| Tên trường Birth trong `struct stat` | ........ | ........ | ........ |
+| Tên | ........ | ........ | Nhu Hoang |
+| `uname -sr` | ........ | ........ | NetBSD 10.1 |
+| `uname -m` | ........ | ........ | amd64 |
+| `cc --version` (dòng đầu) | ........ | ........ | cc (nb3 20231008) 10.5.0 |
+| Tên trường Birth trong `struct stat` | ........ | ........ | `st_birthtim` (struct timespec) |
 | Là máy demo? (x) | | | |
 
 Ngày kiểm thử cuối trên máy demo: ................
@@ -35,7 +35,7 @@ Ngày kiểm thử cuối trên máy demo: ................
 | `./fileinfo Makefile` | `fileinfo: Makefile: Function not implemented`, `exit=1` (đúng với stub) |
 | `./fileinfo` | `usage: fileinfo path`, `exit=2` (đúng) |
 | `grep -i birth /usr/include/sys/stat.h` | Có `struct timespec st_birthtim` (kèm `st_birthtime`, `st_birthtimensec`) |
-| `make check` | Chưa chạy |
+| `make check` | Chạy được, thoát mã 1 vì bản khung chưa có `get_attributes()` |
 
 Từ kết quả này: dùng `st_birthtim.tv_sec` và `st_birthtim.tv_nsec` cho dòng `Birth`
 trên NetBSD 10.1. Máy khác phiên bản cần xác nhận lại.
@@ -52,66 +52,90 @@ make clean && make EXTRA_CFLAGS=-Werror
 ## Chạy tự động
 
 ```sh
-make check
+make check            # build rồi chạy: sh tests/run_tests.sh ./fileinfo
+sh tests/run_tests.sh ./fileinfo
 ```
 
-`tests/run_tests.sh` tự tạo dữ liệu thử trong `/tmp`, chạy `fileinfo`, so từng
-trường với `stat -f` và in PASS/FAIL. Thư mục tạm tự xóa khi script kết thúc.
+`tests/run_tests.sh` tự tạo dữ liệu thử trong `/tmp`, chạy `fileinfo` và so từng
+trường với `stat(1)` của NetBSD, in `PASS`/`FAIL`/`SKIP` cho từng ca kèm giá trị
+mong đợi và giá trị nhận được khi sai. Thư mục tạm tự xóa khi script kết thúc.
+Thoát `0` khi mọi ca đạt (ca `SKIP` không tính là lỗi), `1` khi có ca lỗi, `2` khi
+chưa build hoặc không tạo được thư mục tạm.
 
-### Đối chiếu trường với `stat -f` của NetBSD
+Ghi chú về môi trường (đã gặp trên NetBSD 10.1):
 
-| Dòng output | Trường | Định dạng `stat -f` |
+- `/tmp` là tmpfs 256 MB, không tạo được file thưa lớn, nên ca 24 đặt file trong
+  thư mục home (`$HOME`) và xóa ngay sau khi chạy.
+- Người dùng thường không đặt được sticky bit lên **file thường**
+  (`chmod: Inappropriate file type or format`), nên ca 19 thử `1777` và `1666` trên
+  **thư mục**.
+- Đọc symlink (`readlink`, và cả `stat -f %Y`) làm đổi `atime` của chính link. Script
+  lấy `stat -x` **trước** khi chạy `fileinfo`; `get_attributes()` phải gọi `lstat()`
+  trước `get_link_target()` để dòng `Access:` khớp.
+
+### Đối chiếu trường với `stat` của NetBSD
+
+Các định dạng dưới đây đã chạy thử trên NetBSD 10.1 (xem `man 1 stat`).
+
+| Dòng output | Trường | Lệnh đối chiếu |
 |---|---|---|
-| `Type:` | loại | `%HT` |
-| `Mode:` chuỗi | quyền ký tự | `%Sp` |
-| `Mode:` bát phân | quyền + bit đặc biệt | `%Mp%Lp` |
-| `Size:` | kích thước | `%z` |
-| `Blocks:` / `IO Block:` | | `%b` / `%k` |
-| `Device:` | major,minor của `st_dev` | `%Hd,%Ld` |
-| `Rdev:` | major,minor của `st_rdev` | `%Hr,%Lr` |
-| `Inode:` / `Links:` | | `%i` / `%l` |
-| `Owner:` | tên (UID) | `%Su (%u)` |
-| `Group:` | tên (GID) | `%Sg (%g)` |
-| `Access/Modify/Change/Birth:` (đến giây) | | `stat -t '%Y-%m-%d %H:%M:%S %z' -f '%Sa'` (`%Sm`, `%Sc`, `%SB`) |
-| Đích symlink | | `%Y` |
+| `File:` (symlink) | đích | `stat -f %Y` |
+| `Type:` | loại | `stat -f %HT` (`Regular File`, `Directory`, `Symbolic Link`, `Fifo File`, `Socket`, `Character Device`, `Block Device`) |
+| `Mode:` chuỗi | quyền ký tự | `stat -f %Sp` |
+| `Mode:` bát phân | quyền + bit đặc biệt | 4 chữ số cuối của `stat -f %p` (`%Mp%Lp` bỏ số 0 đầu, sai với mode `000`) |
+| `Size:` | kích thước | `stat -f %z` |
+| `Blocks:` / `IO Block:` | | `stat -f %b` / `%k` |
+| `Device:` | major,minor của `st_dev` | `stat -f '%Hd,%Ld'` |
+| `Rdev:` | major,minor của `st_rdev` | `stat -f '%Hr,%Lr'` (chỉ với char/block device) |
+| `Inode:` / `Links:` | | `stat -f %i` / `%l` |
+| `Owner:` | tên (UID) | `stat -f '%Su (%u)'` |
+| `Group:` | tên (GID) | `stat -f '%Sg (%g)'` |
+| `Access/Modify/Change/Birth:` | đến nano giây, múi giờ | các dòng cùng tên của `stat -x` (cùng định dạng với `fileinfo`) |
 
-Phần nano giây đối chiếu thủ công bằng `stat -x`. Thành viên 3 chạy thử từng định
-dạng trên máy ảo trước khi dùng trong script (xem `man 1 stat`); sửa bảng này nếu
-khác.
+Thêm `-L` vào lệnh `stat` khi đối chiếu với `fileinfo -L`. `stat -x` mặc định đọc
+chính symlink, giống `lstat()`.
 
 ## Ca nghiệm thu
 
-Cột "Đối chiếu": **S** = script tự so; **T** = kiểm tra thủ công.
+Cột "Đối chiếu": **S** = `run_tests.sh` tự so; **T** = kiểm tra thủ công. Số ca
+trùng với số trong tên ca của `run_tests.sh`.
+
+Trạng thái ngày 2026-12-15 (NetBSD 10.1 amd64): script đã được kiểm tra với một
+bản `fileinfo` tham chiếu tạm viết riêng để thử (không nằm trong repo): 48 đạt,
+0 lỗi, 1 bỏ qua (ca 26). Với bản khung hiện tại: ca 01-03 đạt, các ca còn lại lỗi
+vì `get_attributes()` chưa được viết. Một bản tham chiếu cố tình sai (Links + 1,
+thiếu `Rdev` cho block device) bị script bắt lỗi. Cột "Kết quả thực tế" chỉ ghi
+**Đạt** cho ca đã chạy trên `fileinfo` thật của nhóm.
 
 | # | Ca kiểm thử | Cách tạo / lệnh | Kết quả mong đợi | Đối chiếu | Kết quả thực tế |
 |---|---|---|---|---|---|
-| 1 | Không có đối số | `./fileinfo` | usage ra stderr, mã 2 | S | Chưa kiểm thử |
-| 2 | Tùy chọn lạ | `./fileinfo -x f` | usage, mã 2 | S | Chưa kiểm thử |
-| 3 | `-h` / `--help` | | hướng dẫn ra stdout, mã 0 | S | Chưa kiểm thử |
-| 4 | File thường | `echo hi > f` | đủ các dòng theo mẫu, khớp `stat -f` | S | Chưa kiểm thử |
+| 1 | Không có đối số | `./fileinfo` | usage ra stderr, mã 2 | S | Đạt (2026-12-15, bản khung) |
+| 2 | Tùy chọn lạ / chỉ có `-L` | `./fileinfo -x f`, `./fileinfo -L` | usage, mã 2 | S | Đạt (2026-12-15, bản khung) |
+| 3 | `-h` / `--help` | | hướng dẫn ra stdout, mã 0 | S | Đạt (2026-12-15, bản khung) |
+| 4 | File thường | `echo hello > plain` | đủ các dòng theo mẫu, khớp `stat` | S | Chưa kiểm thử |
 | 5 | File rỗng | `: > empty` | `Size: 0 bytes` | S | Chưa kiểm thử |
-| 6 | Thư mục | `mkdir d` | `Directory` + ghi chú size | S | Chưa kiểm thử |
-| 7 | Tên có khoảng trắng / tiếng Việt | `: > "tệp thử"` | nhận đủ đường dẫn (chạy qua SSH) | T | Chưa kiểm thử |
+| 6 | Thư mục | `mkdir dir` | `Directory` + dòng `Note:` | S | Chưa kiểm thử |
+| 7 | Tên có khoảng trắng / tiếng Việt | `: > "has space"`, `: > "tệp thử"` | nhận đủ đường dẫn (chạy qua SSH) | S | Chưa kiểm thử |
 | 8 | Đường dẫn tương đối, tuyệt đối, `.` | | lấy được thuộc tính | S | Chưa kiểm thử |
 | 9 | File ẩn | `: > .hidden` | lấy được thuộc tính | S | Chưa kiểm thử |
-| 10 | Đường dẫn bắt đầu bằng `-` | `./fileinfo -- -f` | xử lý như đường dẫn | S | Chưa kiểm thử |
+| 10 | Đường dẫn bắt đầu bằng `-` | `./fileinfo -- ./-dash` | xử lý như đường dẫn | S | Chưa kiểm thử |
 | 11 | Không tồn tại | `./fileinfo missing` | `fileinfo: missing: No such file or directory`, mã 1 | S | Chưa kiểm thử |
-| 12 | Thư mục cha không có quyền `x` | `chmod 600 p` rồi `p/f` | `Permission denied`, mã 1 | S | Chưa kiểm thử |
-| 13 | File không có quyền đọc | `chmod 000 f` | vẫn lấy được metadata | S | Chưa kiểm thử |
+| 12 | Thư mục cha không có quyền `x` | `chmod 600 noperm` rồi `noperm/inside` | `Permission denied`, mã 1 (bỏ qua nếu chạy bằng root) | S | Chưa kiểm thử |
+| 13 | File không có quyền đọc | `chmod 000 noread` | vẫn lấy được metadata | S | Chưa kiểm thử |
 | 14 | Symlink đến file / thư mục | `ln -s` | `Symbolic Link`, `-> đích`, thuộc tính của link | S | Chưa kiểm thử |
-| 15 | Symlink gãy | `ln -s khong-co broken` | vẫn in metadata của link | S | Chưa kiểm thử |
+| 15 | Symlink gãy | `ln -s no-such-target broken` | vẫn in metadata của link | S | Chưa kiểm thử |
 | 16 | `-L` với symlink | `./fileinfo -L link` | thuộc tính của đích | S | Chưa kiểm thử |
 | 17 | `-L` với link gãy | `./fileinfo -L broken` | `No such file or directory`, mã 1 | S | Chưa kiểm thử |
-| 18 | Hard link | `ln f h` | cùng inode/device, `Links: 2` | S | Chưa kiểm thử |
-| 19 | Bit đặc biệt | `chmod 4755`, `2755`, `1777`, `4644`, `1666` | `s`, `s`, `t`, `S`, `T` đúng chỗ | S | Chưa kiểm thử |
-| 20 | FIFO | `mkfifo p` | `Fifo File` | S | Chưa kiểm thử |
-| 21 | Socket | `/var/run/log` | `Socket` | S | Chưa kiểm thử |
-| 22 | Character device | `/dev/null` | `Character Device` + dòng `Rdev:` | S | Chưa kiểm thử |
-| 23 | Block device | tìm bằng `ls -l /dev \| grep '^b'` | `Block Device` + dòng `Rdev:` | S | Chưa kiểm thử |
-| 24 | File lớn (> 4 GiB, file thưa) | `dd if=/dev/zero of=big bs=1 count=1 seek=5368709120` | size đúng, không tràn số | S | Chưa kiểm thử |
-| 25 | Nhiều đường dẫn, có một cái lỗi | `./fileinfo f missing d` | in f và d, báo lỗi missing, mã 1 | S | Chưa kiểm thử |
-| 26 | UID không có tên | file của UID không tồn tại (cần root tạo `chown 4242`) | `(unknown) (4242)` | T | Chưa kiểm thử |
-| 27 | Thời gian có nano giây | so với `stat -x` | khớp đến nano giây, có múi giờ | T | Chưa kiểm thử |
+| 18 | Hard link | `ln plain hard` | cùng inode/device, `Links: 2` | S | Chưa kiểm thử |
+| 19 | Bit đặc biệt | file `4755`, `2755`, `4644`, `2644`; thư mục `1777`, `1666` | `-rwsr-xr-x`, `-rwxr-sr-x`, `-rwSr--r--`, `-rw-r-Sr--`, `drwxrwxrwt`, `drw-rw-rwT` | S | Chưa kiểm thử |
+| 20 | FIFO | `mkfifo fifo` | `Fifo File` | S | Chưa kiểm thử |
+| 21 | Socket | `/var/run/log` | `Socket` (bỏ qua nếu không có) | S | Chưa kiểm thử |
+| 22 | Character device | `/dev/null` | `Character Device` + dòng `Rdev: 2,2` | S | Chưa kiểm thử |
+| 23 | Block device | tự tìm trong `/dev` | `Block Device` + dòng `Rdev:` | S | Chưa kiểm thử |
+| 24 | File lớn (> 4 GiB, file thưa) | `dd if=/dev/zero of=big bs=1 count=1 seek=5368709120` (trong `$HOME`) | `Size: 5368709121`, không tràn số | S | Chưa kiểm thử |
+| 25 | Nhiều đường dẫn | `./fileinfo plain missing dir`; `./fileinfo plain dir` | in plain và dir, báo lỗi missing, mã 1; không lỗi thì mã 0 | S | Chưa kiểm thử |
+| 26 | UID không có tên | root: `chown 4242 f` | `Owner: (unknown) (4242)` | T | Chưa kiểm thử |
+| 27 | Thời gian đến nano giây | `touch -t 202001020304.05 old` | cả 4 mốc khớp `stat -x` đến nano giây, có múi giờ | S | Chưa kiểm thử |
 
 Chỉ tạo và đổi quyền trên dữ liệu thử trong thư mục tạm; không đụng file quan trọng.
 

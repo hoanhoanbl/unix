@@ -9,15 +9,19 @@ int main(int argc, char *argv[])
 {
     struct stat attributes;
 
-    /* TODO(member-3): finish CLI/help and integration checks in TASKS.md. */
+    /*
+     * TODO(member-3): getopt() for -L and -h, manual check for --help,
+     * several paths, exit codes 0/1/2 and messages as agreed in TASKS.md.
+     * This minimal version only accepts one path and never follows links.
+     */
     if (argc != 2) {
-        fprintf(stderr, "Usage: %s <path>\n", argv[0]);
-        return EXIT_FAILURE;
+        fprintf(stderr, "usage: fileinfo path\n");
+        return 2;
     }
 
-    if (get_attributes(argv[1], &attributes) == -1) {
+    if (get_attributes(argv[1], &attributes, 0) == -1) {
         int saved_errno = errno;
-        fprintf(stderr, "%s: %s\n", argv[1], strerror(saved_errno));
+        fprintf(stderr, "fileinfo: %s: %s\n", argv[1], strerror(saved_errno));
         return EXIT_FAILURE;
     }
 

@@ -1,53 +1,110 @@
-# Kế hoạch kiểm thử
+# Kế hoạch và kết quả kiểm thử
 
-Thành viên 3 cập nhật bảng sau khi các thành viên hoàn thiện chức năng.
-Hiện chưa chạy các ca nghiệm thu sản phẩm: `get_attributes()` vẫn là stub.
+Thành viên 3 phụ trách file này. Kết quả kiểm thử chính thức phải chạy **trên máy
+demo** (NetBSD), bằng tài khoản thường (không dùng root). Mỗi người tự kiểm tra
+phần mình trên máy ảo của mình.
 
-## Kiểm tra khung ban đầu
+## Môi trường
 
-Đã kiểm tra bằng GCC 13.2 trên Windows (MSYS2/MinGW), chưa nghiệm thu trên Linux:
+Mỗi người điền một cột ở Mốc 0, rồi nhóm chốt máy demo (ghi cả trong `TASKS.md`,
+mục "Môi trường làm việc"):
 
-- Biên dịch ba file với `-Wall -Wextra -Wpedantic -Werror`: đạt.
-- Chạy không có tham số: in usage và trả mã `1`.
-- Chạy với đường dẫn `README.md` hoặc tên có khoảng trắng: trả mã `1` và báo
-  `Function not implemented`, đúng với stub `ENOSYS` hiện tại.
-- Build qua Makefile bằng `mingw32-make` trong đường dẫn tạm chỉ có ký tự ASCII: đạt.
-  Make trên máy kiểm tra bị lỗi khi thư mục có ký tự Hàn; dùng GCC trực tiếp tại đó.
-- File nhị phân `fileinfo.exe` được Git bỏ qua.
+| Mục | TV1 | TV2 | TV3 |
+|---|---|---|---|
+| Tên | ........ | ........ | ........ |
+| `uname -sr` | ........ | ........ | ........ |
+| `uname -m` | ........ | ........ | ........ |
+| `cc --version` (dòng đầu) | ........ | ........ | ........ |
+| Tên trường Birth trong `struct stat` | ........ | ........ | ........ |
+| Là máy demo? (x) | | | |
 
-Các kiểm tra trên chỉ xác nhận khung được nối và build được; chưa xác nhận tính đúng
-của việc lấy/hiển thị metadata. Phần POSIX hoàn chỉnh cần được kiểm tra lại trên Linux.
+Ngày kiểm thử cuối trên máy demo: ................
 
-## Ca nghiệm thu sau khi hoàn thiện
+## Kiểm tra bản khung
 
-| Ca kiểm thử | Kết quả mong đợi khi hoàn thiện | Kết quả thực tế |
-|---|---|---|
-| Không truyền đối số hoặc truyền thừa | In usage, mã khác 0 | Chưa kiểm thử |
-| `--help` | In hướng dẫn, mã 0 | Chưa kiểm thử |
-| File thường | Đúng loại, size, quyền, owner/group, thời gian | Chưa kiểm thử |
-| File rỗng | Size bằng 0 | Chưa kiểm thử |
-| Thư mục | Đúng loại directory và thuộc tính của thư mục | Chưa kiểm thử |
-| Tên có khoảng trắng/tiếng Việt | Nhận đủ đường dẫn, hiển thị đúng | Chưa kiểm thử |
-| Đường dẫn tương đối, tuyệt đối, `.` | Lấy được thuộc tính | Chưa kiểm thử |
-| File ẩn | Lấy được thuộc tính | Chưa kiểm thử |
-| Đường dẫn không tồn tại | Lỗi kèm đường dẫn, mã khác 0 | Chưa kiểm thử |
-| Không có quyền tìm kiếm thư mục cha | Báo lỗi quyền truy cập | Chưa kiểm thử |
-| File không có quyền đọc, thư mục cha cho phép | Vẫn lấy được metadata | Chưa kiểm thử |
-| Symbolic link đến file/thư mục | Nhận diện symbolic link, thông tin của link | Chưa kiểm thử |
-| Symbolic link bị gãy | Vẫn lấy được metadata của link | Chưa kiểm thử |
-| Hard link | Cùng inode/device với file gốc; số link phù hợp | Chưa kiểm thử |
-| Quyền đặc biệt | Chuỗi quyền có `s/S/t/T` đúng | Chưa kiểm thử |
-| File lớn | Không tràn số khi in kích thước | Chưa kiểm thử |
+- **2026-12-15**, trên máy ảo NetBSD của chủ repo, bản khung trước khi đổi header:
+  `make` build được; chạy `./fileinfo Makefile` báo `Function not implemented`
+  đúng với stub; `make clean` xóa file `fileinfo`.
+- **Cần chạy lại** sau commit đổi header (thêm `follow_links`, `format_mode()`,
+  `get_link_target()`, `-D_NETBSD_SOURCE`):
 
-## Cách đối chiếu trên Linux
-
-```bash
-./fileinfo ./README.md
-stat ./README.md
-ls -ld ./README.md
+```sh
+make clean && make EXTRA_CFLAGS=-Werror
+./fileinfo Makefile; echo "exit=$?"     # mong đợi: Function not implemented, exit=1
+./fileinfo;          echo "exit=$?"     # mong đợi: usage, exit=2
+make check;          echo "exit=$?"     # mong đợi: no test cases yet, exit khác 0
 ```
 
-Với symbolic link, đối chiếu `stat <link>` (không dùng `-L`, vì chương trình mặc định
-lấy thông tin của chính link). So sánh giá trị thuộc tính, không cần giống cách căn dòng.
-Chạy các ca kiểm tra quyền bằng tài khoản thường, tránh chạy bằng root.
-Chỉ tạo và thay quyền trên dữ liệu thử riêng; không dùng file quan trọng.
+Kết quả chạy lại (ghi tên người chạy và phiên bản NetBSD): ................
+
+## Chạy tự động
+
+```sh
+make check
+```
+
+`tests/run_tests.sh` tự tạo dữ liệu thử trong `/tmp`, chạy `fileinfo`, so từng
+trường với `stat -f` và in PASS/FAIL. Thư mục tạm tự xóa khi script kết thúc.
+
+### Đối chiếu trường với `stat -f` của NetBSD
+
+| Dòng output | Trường | Định dạng `stat -f` |
+|---|---|---|
+| `Type:` | loại | `%HT` |
+| `Mode:` chuỗi | quyền ký tự | `%Sp` |
+| `Mode:` bát phân | quyền + bit đặc biệt | `%Mp%Lp` |
+| `Size:` | kích thước | `%z` |
+| `Blocks:` / `IO Block:` | | `%b` / `%k` |
+| `Device:` | major,minor của `st_dev` | `%Hd,%Ld` |
+| `Rdev:` | major,minor của `st_rdev` | `%Hr,%Lr` |
+| `Inode:` / `Links:` | | `%i` / `%l` |
+| `Owner:` | tên (UID) | `%Su (%u)` |
+| `Group:` | tên (GID) | `%Sg (%g)` |
+| `Access/Modify/Change/Birth:` (đến giây) | | `stat -t '%Y-%m-%d %H:%M:%S %z' -f '%Sa'` (`%Sm`, `%Sc`, `%SB`) |
+| Đích symlink | | `%Y` |
+
+Phần nano giây đối chiếu thủ công bằng `stat -x`. Thành viên 3 chạy thử từng định
+dạng trên máy ảo trước khi dùng trong script (xem `man 1 stat`); sửa bảng này nếu
+khác.
+
+## Ca nghiệm thu
+
+Cột "Đối chiếu": **S** = script tự so; **T** = kiểm tra thủ công.
+
+| # | Ca kiểm thử | Cách tạo / lệnh | Kết quả mong đợi | Đối chiếu | Kết quả thực tế |
+|---|---|---|---|---|---|
+| 1 | Không có đối số | `./fileinfo` | usage ra stderr, mã 2 | S | Chưa kiểm thử |
+| 2 | Tùy chọn lạ | `./fileinfo -x f` | usage, mã 2 | S | Chưa kiểm thử |
+| 3 | `-h` / `--help` | | hướng dẫn ra stdout, mã 0 | S | Chưa kiểm thử |
+| 4 | File thường | `echo hi > f` | đủ các dòng theo mẫu, khớp `stat -f` | S | Chưa kiểm thử |
+| 5 | File rỗng | `: > empty` | `Size: 0 bytes` | S | Chưa kiểm thử |
+| 6 | Thư mục | `mkdir d` | `Directory` + ghi chú size | S | Chưa kiểm thử |
+| 7 | Tên có khoảng trắng / tiếng Việt | `: > "tệp thử"` | nhận đủ đường dẫn (chạy qua SSH) | T | Chưa kiểm thử |
+| 8 | Đường dẫn tương đối, tuyệt đối, `.` | | lấy được thuộc tính | S | Chưa kiểm thử |
+| 9 | File ẩn | `: > .hidden` | lấy được thuộc tính | S | Chưa kiểm thử |
+| 10 | Đường dẫn bắt đầu bằng `-` | `./fileinfo -- -f` | xử lý như đường dẫn | S | Chưa kiểm thử |
+| 11 | Không tồn tại | `./fileinfo missing` | `fileinfo: missing: No such file or directory`, mã 1 | S | Chưa kiểm thử |
+| 12 | Thư mục cha không có quyền `x` | `chmod 600 p` rồi `p/f` | `Permission denied`, mã 1 | S | Chưa kiểm thử |
+| 13 | File không có quyền đọc | `chmod 000 f` | vẫn lấy được metadata | S | Chưa kiểm thử |
+| 14 | Symlink đến file / thư mục | `ln -s` | `Symbolic Link`, `-> đích`, thuộc tính của link | S | Chưa kiểm thử |
+| 15 | Symlink gãy | `ln -s khong-co broken` | vẫn in metadata của link | S | Chưa kiểm thử |
+| 16 | `-L` với symlink | `./fileinfo -L link` | thuộc tính của đích | S | Chưa kiểm thử |
+| 17 | `-L` với link gãy | `./fileinfo -L broken` | `No such file or directory`, mã 1 | S | Chưa kiểm thử |
+| 18 | Hard link | `ln f h` | cùng inode/device, `Links: 2` | S | Chưa kiểm thử |
+| 19 | Bit đặc biệt | `chmod 4755`, `2755`, `1777`, `4644`, `1666` | `s`, `s`, `t`, `S`, `T` đúng chỗ | S | Chưa kiểm thử |
+| 20 | FIFO | `mkfifo p` | `Fifo File` | S | Chưa kiểm thử |
+| 21 | Socket | `/var/run/log` | `Socket` | S | Chưa kiểm thử |
+| 22 | Character device | `/dev/null` | `Character Device` + dòng `Rdev:` | S | Chưa kiểm thử |
+| 23 | Block device | tìm bằng `ls -l /dev \| grep '^b'` | `Block Device` + dòng `Rdev:` | S | Chưa kiểm thử |
+| 24 | File lớn (> 4 GiB, file thưa) | `dd if=/dev/zero of=big bs=1 count=1 seek=5368709120` | size đúng, không tràn số | S | Chưa kiểm thử |
+| 25 | Nhiều đường dẫn, có một cái lỗi | `./fileinfo f missing d` | in f và d, báo lỗi missing, mã 1 | S | Chưa kiểm thử |
+| 26 | UID không có tên | file của UID không tồn tại (cần root tạo `chown 4242`) | `(unknown) (4242)` | T | Chưa kiểm thử |
+| 27 | Thời gian có nano giây | so với `stat -x` | khớp đến nano giây, có múi giờ | T | Chưa kiểm thử |
+
+Chỉ tạo và đổi quyền trên dữ liệu thử trong thư mục tạm; không đụng file quan trọng.
+
+## Lỗi phát hiện
+
+| Ngày | Ca | Mô tả | Người sửa | Trạng thái |
+|---|---|---|---|---|
+| | | | | |

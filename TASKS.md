@@ -28,15 +28,14 @@ xem `README.md`). Vì máy có thể khác phiên bản:
   "Môi trường" trong `tests/README.md` ở Mốc 0.
 - Nhóm chọn **một máy demo** và ghi vào bảng đó. Chỉ kết quả chạy trên máy demo mới
   tính là kết quả kiểm thử chính thức và dùng cho demo.
-- Trước khi tạo PR, mỗi người phải build sạch trên máy của mình. Phần không khớp
+- Trước khi đưa code lên `main`, mỗi người phải build sạch trên máy của mình. Phần không khớp
   giữa các bản NetBSD (tên trường, chữ của `stat`) báo cả nhóm, không tự sửa riêng.
 
 **Máy demo:** thuộc về ................................ (NetBSD ........ / ........)
 
 ## Giao diện dùng chung — chốt ở Mốc 0, trước khi code
 
-`include/fileinfo.h` là hợp đồng chung. Muốn sửa phải được **cả 3 người** đồng ý
-trên PR.
+`include/fileinfo.h` là hợp đồng chung. Muốn sửa phải được **cả 3 người** đồng ý.
 
 ```c
 /* Thành viên 1 */
@@ -124,11 +123,11 @@ usage: fileinfo [-L] path ...
 
 ## Thành viên 1 — Lấy dữ liệu từ hệ thống
 
-**Tên:** ................................
+**Tên:** Hậu
 
 **File phụ trách:** `src/attributes.c`
 
-**PR#1 — làm trước, ghép vào `main` càng sớm càng tốt (cả nhóm đang chờ):**
+**Đợt 1 — làm trước, đưa lên `main` càng sớm càng tốt (cả nhóm đang chờ):**
 
 - [ ] `get_attributes()`: `lstat()` hoặc `stat()` theo `follow_links`; đúng quy
       ước trả về/`errno`.
@@ -137,7 +136,7 @@ usage: fileinfo [-L] path ...
 - [ ] Tự kiểm tra bằng output `[stub]` của `display.c`: file, thư mục, symlink,
       link gãy, đường dẫn sai.
 
-**PR#2:**
+**Đợt 2:**
 
 - [ ] `format_mode()`: ký tự loại + 9 ký tự quyền. Xử lý đủ 6 trường hợp
       `s/S` (setuid, setgid) và `t/T` (sticky) tùy có quyền `x` hay không.
@@ -157,13 +156,13 @@ báo với `EXTRA_CFLAGS=-Werror`.
 
 ## Thành viên 2 — Hiển thị
 
-**Tên:** ................................
+**Tên:** Yên
 
 **File phụ trách:** `src/display.c`
 
 - [ ] Viết lại `print_attributes()` theo **Mẫu output đã chốt**; xóa hết dòng
       `[stub]`.
-- [ ] Dùng `get_file_type()` và `format_mode()` của Thành viên 1. Trước khi PR#2 của
+- [ ] Dùng `get_file_type()` và `format_mode()` của Thành viên 1. Trước khi đợt 2 của
       Thành viên 1 vào, cột Mode hiện `??????????` — vẫn căn cột bình thường.
 - [ ] Quyền bát phân 4 chữ số: `st_mode & 07777` với `%04o`.
 - [ ] Size, Blocks, IO Block, Inode, Links: ép kiểu rõ ràng (`off_t`/`blkcnt_t`
@@ -188,7 +187,7 @@ UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime
 
 ## Thành viên 3 — CLI, môi trường, kiểm thử
 
-**Tên:** Nhu Hoang
+**Tên:** Hoàng
 
 **File phụ trách:** `src/main.c`, `Makefile`, `README.md`, `tests/`
 
@@ -243,29 +242,19 @@ không ai phải chờ ai mới bắt đầu code. Chỗ phải chờ chỉ là 
 Điểm đồng bộ bắt buộc:
 
 1. Chốt header + mẫu output ở Mốc 0, trước khi ai code.
-2. **PR#1 của Thành viên 1** (`get_attributes` + `get_file_type`) là việc duy nhất
-   nằm trên đường găng — nhỏ, nên ghép vào `main` trong 1–2 ngày.
-3. Ít xung đột Git: mỗi người một file; `Makefile` chỉ Thành viên 3 sửa; header bị khóa.
+2. **Đợt 1 của Thành viên 1** (`get_attributes` + `get_file_type`) là việc duy nhất
+   nằm trên đường găng — nhỏ, nên đưa lên `main` trong 1–2 ngày.
+3. Ít xung đột: mỗi người chỉ sửa file của mình; `Makefile` chỉ Thành viên 3 sửa; header bị khóa.
 
 ## Mốc thời gian
 
-| Mốc | Việc | Hạn |
-|---|---|---|
-| 0 | Cả nhóm chốt header + mẫu output + máy demo; mỗi người ghi phiên bản NetBSD của mình. TV3 xác nhận các chi tiết NetBSD | ..../..../2026 |
-| 1 | TV1 ghép PR#1. TV2 làm bố cục, owner/group, thời gian. TV3 làm CLI + script | ..../..../2026 |
-| 2 | TV1 ghép PR#2. TV2 thay chữ giữ chỗ bằng hàm thật, ghép PR | ..../..../2026 |
-| 3 | TV3 chạy `make check` + ca thủ công trên NetBSD; mỗi người sửa lỗi phần mình | ..../..../2026 |
-| 4 | Gộp báo cáo (TV1), slide (TV2), tập demo theo kịch bản (TV3) | ..../..../2026 |
-
-## Quy trình Git và duyệt PR
-
-1. Nhánh riêng tạo từ `main` mới nhất: `feature/attributes` (TV1),
-   `feature/display` (TV2), `feature/cli-tests` (TV3). Không push thẳng vào `main`.
-2. Trước khi tạo PR: cập nhật từ `main`, chạy trên NetBSD
-   `make clean && make EXTRA_CFLAGS=-Werror`, tự kiểm tra phần mình.
-3. Duyệt PR theo vòng: **TV1 duyệt cho TV2, TV2 duyệt cho TV3, TV3 duyệt cho TV1**.
-   Người duyệt build và chạy thử trên máy ảo của mình, không chỉ đọc code.
-4. PR sửa `include/fileinfo.h` hoặc mẫu output cần cả 3 người đồng ý.
+| Mốc | Việc |
+|---|---|
+| 0 | Cả nhóm chốt header + mẫu output + máy demo; mỗi người ghi phiên bản NetBSD của mình. TV3 xác nhận các chi tiết NetBSD |
+| 1 | TV1 làm xong đợt 1. TV2 làm bố cục, owner/group, thời gian. TV3 làm CLI + script |
+| 2 | TV1 làm xong đợt 2. TV2 thay chữ giữ chỗ bằng hàm thật |
+| 3 | TV3 chạy `make check` + ca thủ công trên NetBSD; mỗi người sửa lỗi phần mình |
+| 4 | Gộp báo cáo (TV1), slide (TV2), tập demo theo kịch bản (TV3) |
 
 ## Điều kiện hoàn thành sản phẩm
 

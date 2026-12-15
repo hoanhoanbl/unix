@@ -11,7 +11,7 @@ mục "Môi trường làm việc"):
 
 | Mục | TV1 | TV2 | TV3 |
 |---|---|---|---|
-| Tên | ........ | ........ | Nhu Hoang |
+| Tên | Hậu | Yên | Hoàng |
 | `uname -sr` | ........ | ........ | NetBSD 10.1 |
 | `uname -m` | ........ | ........ | amd64 |
 | `cc --version` (dòng đầu) | ........ | ........ | cc (nb3 20231008) 10.5.0 |

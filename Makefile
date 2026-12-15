@@ -3,7 +3,7 @@ CC ?= cc
 CPPFLAGS += -D_XOPEN_SOURCE=700 -D_NETBSD_SOURCE -Iinclude
 CFLAGS += -std=c11
 WARNFLAGS = -Wall -Wextra -Wpedantic
-# Strict check before a pull request: make clean && make EXTRA_CFLAGS=-Werror
+# Strict check before pushing your part: make clean && make EXTRA_CFLAGS=-Werror
 EXTRA_CFLAGS =
 TARGET ?= fileinfo
 SOURCES = src/main.c src/attributes.c src/display.c

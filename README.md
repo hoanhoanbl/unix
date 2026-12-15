@@ -53,7 +53,7 @@ uname -sr
 uname -m
 command -v cc make
 make                                  # build
-make clean && make EXTRA_CFLAGS=-Werror   # kiểm tra trước khi tạo PR
+make clean && make EXTRA_CFLAGS=-Werror   # kiểm tra trước khi đưa code lên main
 make check                            # chạy kiểm thử tự động
 make clean                            # xóa file đã build
 ```
@@ -142,10 +142,7 @@ thuộc tính của chính symlink (như `lstat()`). Xem
 ## Làm việc nhóm
 
 1. Clone repo, đọc `TASKS.md`.
-2. Tạo nhánh từ `main` mới nhất: `feature/attributes`, `feature/display` hoặc
-   `feature/cli-tests`.
-3. Chỉ sửa file được phân công. Muốn đổi `include/fileinfo.h` hoặc mẫu output thì
-   cả nhóm phải đồng ý trên PR.
-4. Trước khi tạo PR: `make clean && make EXTRA_CFLAGS=-Werror` trên NetBSD và tự
-   kiểm tra phần mình.
-5. Duyệt PR theo vòng: TV1 → TV2 → TV3 → TV1 (người duyệt build và chạy thử).
+2. Chỉ sửa file được phân công. Muốn đổi `include/fileinfo.h` hoặc mẫu output thì
+   cả nhóm phải đồng ý.
+3. Trước khi đưa code lên `main`: `git pull`, rồi `make clean && make EXTRA_CFLAGS=-Werror`
+   trên NetBSD và tự kiểm tra phần mình.

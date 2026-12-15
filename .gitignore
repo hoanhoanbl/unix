@@ -1,0 +1,10 @@
+/fileinfo
+/fileinfo.exe
+*.o
+*.obj
+*.out
+*.stackdump
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

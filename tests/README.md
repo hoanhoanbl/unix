@@ -11,9 +11,9 @@ Máy demo là VM `hoang` của Hoàng. Thông tin máy cá nhân còn thiếu đ
 | Mục | TV1 | TV2 | TV3 |
 |---|---|---|---|
 | Tên | Hậu | Yên | Hoàng |
-| `uname -sr` | NetBSD 10.1 (PR #3) | Chưa xác nhận | NetBSD 10.1 |
-| `uname -m` | Chưa xác nhận | Chưa xác nhận | amd64 |
-| `cc --version` (dòng đầu) | Chưa xác nhận | Chưa xác nhận | cc (nb3 20231008) 10.5.0 |
+| `uname -sr` | NetBSD 10.1 | Chưa xác nhận | NetBSD 10.1 |
+| `uname -m` | amd64 | Chưa xác nhận | amd64 |
+| `cc --version` (dòng đầu) | cc (nb3 20231008) 10.5.0 | Chưa xác nhận | cc (nb3 20231008) 10.5.0 |
 | Tên trường Birth trong `struct stat` | Chưa xác nhận | Chưa xác nhận | `st_birthtim` (struct timespec) |
 | Là máy demo? (x) | | | x |
 
@@ -29,6 +29,23 @@ Ngày kiểm thử bản tích hợp trên máy demo: **2026-12-15**, commit `08
 | Hồi quy định dạng | Đạt với kích thước 123456789012 byte và inode 123456789012345. Các nhãn `Blocks`, `Inode` và `Links` vẫn có khoảng trắng đứng trước. |
 | Đích symlink và biên bộ đệm | CLI in đủ đích dài 900 byte. `get_link_target()` thành công khi bộ đệm vừa đủ. Bộ đệm ngắn hơn hoặc có kích thước 0 trả `ENAMETOOLONG`. |
 | Chủ sở hữu không có tên (ca 26) | **Đạt thủ công** trên NetBSD 10.1 amd64, ngày 2026-12-15, commit `84b4cda`. Root gán UID 4242 cho file thử. `stat` xác nhận UID 4242 và `getent passwd 4242` không tìm thấy tên. `fileinfo` chạy bằng UID 1000, trả `0` và in `Owner:   (unknown) (4242)`. |
+
+## Bản sửa tích hợp chạy trên máy Hậu
+
+Run ID `20261215-142125-10181`, tài khoản thường `PhanThiHau`, NetBSD 10.1 amd64.
+Đây là lần kiểm thử riêng trên máy Hậu; máy demo chính thức của nhóm là VM `hoang` của Hoàng như ghi ở trên.
+
+| Hạng mục | Kết quả thực tế |
+|---|---|
+| `make clean && make EXTRA_CFLAGS=-Werror` | Đạt |
+| `make check` | 48 passed, 0 failed, 1 skipped |
+| Kiểm tra display bổ sung | 7 passed, 0 failed |
+| Kiểm tra trực tiếp API người 1 | 16/16 passed |
+| Symlink có đích dài 518 byte | PASS, nội dung không bị thay đổi/cắt cụt |
+
+Trong lần chạy riêng trên máy Hậu, ca real-file owner không có tên SKIP do cần root tạo dữ liệu; kiểm tra owner/group
+giả lập của formatter đã PASS. Nguồn C tải về từ lần chạy đã được đối chiếu SHA256
+với bản sửa cục bộ. Log và hình trích xuất output được lưu trong bộ minh chứng của báo cáo.
 
 ## Kiểm tra bản khung
 

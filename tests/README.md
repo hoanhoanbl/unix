@@ -12,13 +12,30 @@ mục "Môi trường làm việc"):
 | Mục | TV1 | TV2 | TV3 |
 |---|---|---|---|
 | Tên | Hậu | Yên | Hoàng |
-| `uname -sr` | ........ | ........ | NetBSD 10.1 |
-| `uname -m` | ........ | ........ | amd64 |
-| `cc --version` (dòng đầu) | ........ | ........ | cc (nb3 20231008) 10.5.0 |
+| `uname -sr` | NetBSD 10.1 | ........ | NetBSD 10.1 |
+| `uname -m` | amd64 | ........ | amd64 |
+| `cc --version` (dòng đầu) | cc (nb3 20231008) 10.5.0 | ........ | cc (nb3 20231008) 10.5.0 |
 | Tên trường Birth trong `struct stat` | ........ | ........ | `st_birthtim` (struct timespec) |
 | Là máy demo? (x) | | | |
 
 Ngày kiểm thử cuối trên máy demo: ................
+
+## Bản sửa tích hợp chạy trên máy Hậu
+
+Run ID `20261215-142125-10181`, tài khoản thường `PhanThiHau`, NetBSD 10.1 amd64.
+Đây là kết quả phát triển trên máy Hậu; nhóm chưa xác nhận đây là máy demo chính thức.
+
+| Hạng mục | Kết quả thực tế |
+|---|---|
+| `make clean && make EXTRA_CFLAGS=-Werror` | Đạt |
+| `make check` | 48 passed, 0 failed, 1 skipped |
+| Kiểm tra display bổ sung | 7 passed, 0 failed |
+| Kiểm tra trực tiếp API người 1 | 16/16 passed |
+| Symlink có đích dài 518 byte | PASS, nội dung không bị thay đổi/cắt cụt |
+
+Ca real-file owner không có tên vẫn SKIP do cần root tạo dữ liệu; kiểm tra owner/group
+giả lập của formatter đã PASS. Nguồn C tải về từ lần chạy đã được đối chiếu SHA256
+với bản sửa cục bộ. Log và hình trích xuất output được lưu trong bộ minh chứng của báo cáo.
 
 ## Kiểm tra bản khung
 

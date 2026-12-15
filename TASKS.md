@@ -213,7 +213,7 @@ UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime
       `make check`. Script viết theo mẫu output, nên viết xong trước được dù code
       của Thành viên 1/2 chưa xong.
 - [x] Chạy `make check` và chạy thử kịch bản trên máy demo, ghi kết quả thực tế.
-- [ ] Chuẩn bị bằng root một file có UID không có tên để nghiệm thu ca 26 qua CLI.
+- [x] Nghiệm thu ca 26 qua CLI bằng tài khoản thường trên file mang UID 4242.
 - [x] Cập nhật `README.md` theo chương trình cuối cùng.
 
 **Ngoài code:** kịch bản demo (lệnh nào, thứ tự nào, ai nói phần nào); viết phần lý

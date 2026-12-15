@@ -24,11 +24,11 @@ Ngày kiểm thử bản tích hợp trên máy demo: **2026-12-15**, commit `08
 | Kiểm tra | Kết quả thực tế |
 |---|---|
 | `make clean && make EXTRA_CFLAGS=-Werror` | Đạt, không cảnh báo |
-| `make check` (UID 1000) | **48 đạt, 0 lỗi, 1 bỏ qua**. Ca 26 cần root chuẩn bị dữ liệu. Socket `/var/run/log` và block device `/dev/altmem0` đều đạt. |
+| `make check` (UID 1000) | **48 đạt, 0 lỗi, 1 bỏ qua** trong lần chạy tự động. Ca 26 được chạy thủ công và đạt. Socket `/var/run/log` và block device `/dev/altmem0` đều đạt. |
 | [Kịch bản demo](../docs/DEMO.md) | Các lệnh chạy được. Hard link trùng thiết bị và inode, symlink và `-L` đúng, thư mục `1777` và `Rdev` của `/dev/null` đúng, mã thoát cho link gãy theo `-L`, nhiều đường dẫn và tùy chọn sai lần lượt là `1`, `1`, `2`. |
 | Hồi quy định dạng | Đạt với kích thước 123456789012 byte và inode 123456789012345. Các nhãn `Blocks`, `Inode` và `Links` vẫn có khoảng trắng đứng trước. |
 | Đích symlink và biên bộ đệm | CLI in đủ đích dài 900 byte. `get_link_target()` thành công khi bộ đệm vừa đủ. Bộ đệm ngắn hơn hoặc có kích thước 0 trả `ENAMETOOLONG`. |
-| Chủ sở hữu không có tên | Gọi trực tiếp `print_attributes()` với metadata thử mang UID 4242 trên NetBSD cho `Owner:   (unknown) (4242)`. Ca qua CLI trên file thật vẫn chờ dữ liệu do root chuẩn bị. |
+| Chủ sở hữu không có tên (ca 26) | **Đạt thủ công** trên NetBSD 10.1 amd64, ngày 2026-12-15, commit `84b4cda`. Root gán UID 4242 cho file thử. `stat` xác nhận UID 4242 và `getent passwd 4242` không tìm thấy tên. `fileinfo` chạy bằng UID 1000, trả `0` và in `Owner:   (unknown) (4242)`. |
 
 ## Kiểm tra bản khung
 
@@ -140,7 +140,7 @@ Kết quả dưới đây là của bản tích hợp `086ce0b` trên máy demo.
 | 23 | Block device | tự tìm trong `/dev` | `Block Device` + dòng `Rdev:` | S | Đạt |
 | 24 | File lớn (> 4 GiB, file thưa) | `dd if=/dev/zero of=big bs=1 count=1 seek=5368709120` (trong `$HOME`) | `Size: 5368709121`, không tràn số | S | Đạt |
 | 25 | Nhiều đường dẫn | `./fileinfo plain missing dir`; `./fileinfo plain dir` | in plain và dir, báo lỗi missing, mã 1; không lỗi thì mã 0 | S | Đạt |
-| 26 | UID không có tên | root: `chown 4242 f` trên file thử, sau đó chạy `fileinfo f` bằng user thường | `Owner: (unknown) (4242)` | T | Đạt ở hàm hiển thị bằng metadata thử, chưa chạy CLI trên file thật |
+| 26 | UID không có tên | root: `chown 4242 f` trên file thử, sau đó chạy `fileinfo f` bằng user thường | `Owner: (unknown) (4242)` | T | Đạt trên file thật, mã thoát `0` |
 | 27 | Thời gian đến nano giây | `touch -t 202001020304.05 old` | cả 4 mốc khớp `stat -x` đến nano giây, có múi giờ | S | Đạt |
 
 Chỉ tạo và đổi quyền trên dữ liệu thử trong thư mục tạm; không đụng file quan trọng.

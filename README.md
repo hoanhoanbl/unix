@@ -2,15 +2,14 @@
 
 Chương trình C lấy thuộc tính của file hoặc thư mục và hiển thị trên terminal
 (Đề 7 — Lập trình hệ thống Unix). Mỗi thành viên làm trên máy ảo NetBSD của mình
-(Oracle VirtualBox); bản tích hợp được kiểm thử chính thức và demo trên một máy
-demo do nhóm chọn, xem mục "Môi trường làm việc" trong `TASKS.md`.
+(Oracle VirtualBox). Máy dùng để kiểm thử bản tích hợp và chạy demo là VM NetBSD
+10.1 amd64 của Hoàng. Xem [môi trường và kết quả kiểm thử](tests/README.md).
 
 ## Trạng thái hiện tại
 
-Đây là **khung project cho nhóm 3 người**, chưa phải chương trình hoàn chỉnh. Các
-file đã được nối với nhau để biên dịch được, nhưng các hàm vẫn là stub:
-`get_attributes()` trả lỗi `ENOSYS`, nên chạy với đường dẫn bất kỳ sẽ báo
-`Function not implemented`. Đây là hành vi có chủ đích.
+`fileinfo` in loại, kích thước, thiết bị, inode, số hard link, quyền, chủ sở hữu,
+nhóm, các mốc thời gian và đích symlink khi có. Bản tích hợp đã được build với
+`-Werror` và kiểm thử trên NetBSD 10.1 amd64.
 
 Xem **[TASKS.md](TASKS.md)** để biết nhiệm vụ, mẫu output, phụ thuộc giữa các phần
 và tiêu chí hoàn thành.
@@ -28,12 +27,13 @@ unix/
 ├── tests/
 │   ├── README.md        # Ca kiểm thử và kết quả thực tế
 │   └── run_tests.sh     # Kiểm thử tự động (make check)
+├── docs/               # Báo cáo, slide PowerPoint và kịch bản demo
 ├── Makefile
 ├── README.md
 └── TASKS.md             # Phân công công việc
 ```
 
-## Cách dùng (khi hoàn thiện)
+## Cách dùng
 
 ```text
 usage: fileinfo [-L] path ...
@@ -42,6 +42,7 @@ usage: fileinfo [-L] path ...
 ```
 
 - Mặc định hiển thị thuộc tính của **chính** đường dẫn, kể cả khi đó là symlink.
+- Dùng `--` trước tên đường dẫn bắt đầu bằng `-`, ví dụ `./fileinfo -- -tap-tin`.
 - Nhận nhiều đường dẫn; lỗi ở một đường dẫn không dừng các đường dẫn còn lại.
 - Thông tin ra `stdout`, lỗi ra `stderr`. Mã thoát: `0` thành công, `1` có đường
   dẫn lỗi, `2` sai cách dùng.
@@ -118,26 +119,12 @@ làm bước 1–2 và 6.
 Terminal SSH hiển thị tiếng Việt tốt hơn console của VirtualBox, nên chạy ca kiểm
 thử tên file tiếng Việt qua SSH.
 
-## Demo trên máy demo
+## Tài liệu và demo
 
-Khi các phần đã được tích hợp, chạy trong thư mục repo trên máy demo của nhóm:
-
-```sh
-make clean && make
-demo_dir=$(mktemp -d) || exit 1
-ln -s "$PWD/README.md" "$demo_dir/readme-link"
-./fileinfo ./README.md ./src "$demo_dir/readme-link"
-./fileinfo -L "$demo_dir/readme-link"
-./fileinfo "$demo_dir/missing"; echo "exit=$?"
-stat -x ./README.md ./src "$demo_dir/readme-link"
-ls -ld ./README.md ./src "$demo_dir/readme-link"
-rm "$demo_dir/readme-link"
-rmdir "$demo_dir"
-```
-
-Đối chiếu từng giá trị với `stat -x`. Giống chương trình, `stat -x` mặc định đọc
-thuộc tính của chính symlink (như `lstat()`). Xem
-[stat(1) trên NetBSD 10.1](https://man.netbsd.org/NetBSD-10.1/stat.1).
+- [Báo cáo Đề 7](docs/BAO-CAO.md)
+- [Slide PowerPoint](docs/FILEINFO.pptx)
+- [Kịch bản demo của Hậu, Yên và Hoàng](docs/DEMO.md)
+- [Kết quả kiểm thử và bảng đối chiếu với `stat`](tests/README.md)
 
 ## Làm việc nhóm
 

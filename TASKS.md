@@ -3,8 +3,9 @@
 Đề 7: *File and directory — Write a C program that gets file or folder attributes
 and displays them on terminal.*
 
-Điền tên thật thay cho Thành viên 1/2/3 khi nhóm chốt phân công. Các ô `[ ]` là
-việc **chưa hoàn thành**, không phải chức năng đã có.
+Các ô `[ ]` là việc còn thiếu hoặc chưa có xác nhận. Xem [báo cáo](docs/BAO-CAO.md),
+[slide](docs/FILEINFO.pptx), [kịch bản demo](docs/DEMO.md) và
+[kết quả kiểm thử](tests/README.md).
 
 ## Phạm vi chung
 
@@ -31,7 +32,7 @@ xem `README.md`). Vì máy có thể khác phiên bản:
 - Trước khi đưa code lên `main`, mỗi người phải build sạch trên máy của mình. Phần không khớp
   giữa các bản NetBSD (tên trường, chữ của `stat`) báo cả nhóm, không tự sửa riêng.
 
-**Máy demo:** thuộc về ................................ (NetBSD ........ / ........)
+**Máy dùng để nghiệm thu và demo:** VM `hoang` của Hoàng (NetBSD 10.1 / amd64).
 
 ## Giao diện dùng chung — chốt ở Mốc 0, trước khi code
 
@@ -127,24 +128,24 @@ usage: fileinfo [-L] path ...
 
 **File phụ trách:** `src/attributes.c`
 
-**Đợt 1 — làm trước, đưa lên `main` càng sớm càng tốt (cả nhóm đang chờ):**
+**Đợt 1 — đọc và phân loại thuộc tính:**
 
-- [ ] `get_attributes()`: `lstat()` hoặc `stat()` theo `follow_links`; đúng quy
+- [x] `get_attributes()`: `lstat()` hoặc `stat()` theo `follow_links`; đúng quy
       ước trả về/`errno`.
-- [ ] `get_file_type()`: phân loại bằng `S_ISREG`, `S_ISDIR`, `S_ISLNK`,
+- [x] `get_file_type()`: phân loại bằng `S_ISREG`, `S_ISDIR`, `S_ISLNK`,
       `S_ISFIFO`, `S_ISSOCK`, `S_ISCHR`, `S_ISBLK`; dự phòng `Unknown`.
-- [ ] Tự kiểm tra bằng output `[stub]` của `display.c`: file, thư mục, symlink,
+- [x] Kiểm tra trên bản tích hợp: file, thư mục, symlink,
       link gãy, đường dẫn sai.
 
 **Đợt 2:**
 
-- [ ] `format_mode()`: ký tự loại + 9 ký tự quyền. Xử lý đủ 6 trường hợp
+- [x] `format_mode()`: ký tự loại + 9 ký tự quyền. Xử lý đủ 6 trường hợp
       `s/S` (setuid, setgid) và `t/T` (sticky) tùy có quyền `x` hay không.
-- [ ] `get_link_target()`: dùng `readlink()` (hàm này **không** tự thêm `'\0'`);
+- [x] `get_link_target()`: dùng `readlink()` (hàm này **không** tự thêm `'\0'`);
       phát hiện bị cắt cụt khi kết quả `>= size`.
-- [ ] Kiểm tra: file `chmod 4755`, `2755`, `4644`, `2644`; thư mục `chmod 1777`,
-      `1666` (NetBSD không cho người dùng thường đặt sticky bit lên file thường); link dài.
-- [ ] `get_attributes()` gọi `lstat()` trước; chỉ `get_link_target()` (readlink) mới
+- [x] Kiểm tra file `chmod 4755`, `2755`, `4644`, `2644`, thư mục `chmod 1777`,
+      `1666`, symlink có đích dài và bộ đệm vừa đủ hoặc quá ngắn.
+- [x] `get_attributes()` gọi `lstat()` trước; chỉ `get_link_target()` (readlink) mới
       được chạy sau đó, vì readlink làm đổi atime của link và dòng `Access:` phải
       là giá trị `lstat()` đã đọc.
 
@@ -160,25 +161,21 @@ báo với `EXTRA_CFLAGS=-Werror`.
 
 **File phụ trách:** `src/display.c`
 
-- [ ] Viết lại `print_attributes()` theo **Mẫu output đã chốt**; xóa hết dòng
+- [x] Viết lại `print_attributes()` theo **Mẫu output đã chốt**; xóa hết dòng
       `[stub]`.
-- [ ] Dùng `get_file_type()` và `format_mode()` của Thành viên 1. Trước khi đợt 2 của
-      Thành viên 1 vào, cột Mode hiện `??????????` — vẫn căn cột bình thường.
-- [ ] Quyền bát phân 4 chữ số: `st_mode & 07777` với `%04o`.
-- [ ] Size, Blocks, IO Block, Inode, Links: ép kiểu rõ ràng (`off_t`/`blkcnt_t`
+- [x] Dùng `get_file_type()` và `format_mode()` của Thành viên 1.
+- [x] Quyền bát phân 4 chữ số: `st_mode & 07777` với `%04o`.
+- [x] Size, Blocks, IO Block, Inode, Links: ép kiểu rõ ràng (`off_t`/`blkcnt_t`
       → `intmax_t` với `%jd`; `ino_t`, `nlink_t`, `blksize_t` → `uintmax_t` với
       `%ju`). Không giả định là `int`.
-- [ ] `Device` từ `st_dev`, `Rdev` từ `st_rdev` (chỉ với char/block device) bằng
+- [x] `Device` từ `st_dev`, `Rdev` từ `st_rdev` (chỉ với char/block device) bằng
       `major()`/`minor()`.
-- [ ] Owner/Group: `getpwuid()`/`getgrgid()`, luôn in kèm UID/GID; dự phòng
+- [x] Owner/Group: `getpwuid()`/`getgrgid()`, luôn in kèm UID/GID; dự phòng
       `(unknown)`.
-- [ ] 4 mốc thời gian `st_atim`, `st_mtim`, `st_ctim`, `st_birthtim` (tên trường
+- [x] 4 mốc thời gian `st_atim`, `st_mtim`, `st_ctim`, `st_birthtim` (tên trường
       Birth do Thành viên 3 xác nhận ở Mốc 0) với `localtime_r()` + `strftime()`.
-- [ ] Symbolic link: dòng `File:` in thêm `-> đích` qua `get_link_target()`.
-- [ ] Thư mục: thêm dòng `Note:` ngay sau dòng `Size:` (xem Mẫu output).
-- [ ] Trong lúc chờ Thành viên 1: được viết file thử riêng (ví dụ `scratch.c` gọi
-      thẳng `lstat()` rồi `print_attributes()`) để có dữ liệu thật. **Không** commit
-      file thử này.
+- [x] Symbolic link: dòng `File:` in thêm `-> đích` qua `get_link_target()`.
+- [x] Thư mục: thêm dòng `Note:` ngay sau dòng `Size:` (xem Mẫu output).
 
 **Ngoài code:** làm slide; viết phần lý thuyết quyền truy cập và bit đặc biệt,
 UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime/birthtime.
@@ -193,9 +190,9 @@ UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime
 
 **Mốc 0 — làm ngay, cả nhóm cần:**
 
-- [ ] Thu thập `uname -sr`, `uname -m`, `cc --version` của máy từng người vào bảng
-      "Môi trường" trong `tests/README.md`; cùng nhóm chốt **máy demo** và điền vào
-      mục "Môi trường làm việc" ở trên.
+- [x] Ghi môi trường của máy dùng để nghiệm thu và demo.
+- [ ] Bổ sung `uname -sr`, `uname -m`, `cc --version` còn thiếu của Hậu và Yên vào
+      bảng [môi trường](tests/README.md#môi-trường).
 - [x] Xác nhận trên máy của mình (và đối chiếu với máy các bạn nếu bản NetBSD khác
       nhau): tên trường Birth (`grep birth /usr/include/sys/stat.h`), chữ của
       `stat -f %HT` cho từng loại file, các định dạng `stat -f` dùng để đối chiếu.
@@ -215,10 +212,9 @@ UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime
       tạm, chạy `fileinfo`, so từng trường với `stat -f`, in PASS/FAIL. Chạy bằng
       `make check`. Script viết theo mẫu output, nên viết xong trước được dù code
       của Thành viên 1/2 chưa xong.
-- [ ] Ở Mốc 3: chạy `make check` và các ca thủ công trong `tests/README.md` trên
-      **máy demo** (xem "Môi trường làm việc"), ghi kết quả thực tế, báo lỗi cho người phụ trách, kiểm tra lại sau
-      khi sửa.
-- [ ] Cập nhật `README.md` theo chương trình cuối cùng.
+- [x] Chạy `make check` và chạy thử kịch bản trên máy demo, ghi kết quả thực tế.
+- [ ] Chuẩn bị bằng root một file có UID không có tên để nghiệm thu ca 26 qua CLI.
+- [x] Cập nhật `README.md` theo chương trình cuối cùng.
 
 **Ngoài code:** kịch bản demo (lệnh nào, thứ tự nào, ai nói phần nào); viết phần lý
 thuyết xử lý tham số dòng lệnh, `errno`/mã thoát, môi trường NetBSD.
@@ -258,12 +254,13 @@ không ai phải chờ ai mới bắt đầu code. Chỗ phải chờ chỉ là 
 
 ## Điều kiện hoàn thành sản phẩm
 
-- [ ] Không còn `ENOSYS`, `not implemented`, `??????????` hay dòng `[stub]`.
-- [ ] `make clean && make EXTRA_CFLAGS=-Werror` đạt trên NetBSD 10.1 (amd64).
-- [ ] Output khớp mẫu cho file, thư mục, symlink, link gãy, device.
-- [ ] Sai đường dẫn, thiếu tham số, tùy chọn lạ, thiếu quyền đều được xử lý đúng mã thoát.
-- [ ] `make check` đạt và `tests/README.md` có kết quả thực tế.
-- [ ] Báo cáo, slide, kịch bản demo xong; mỗi người giải thích được code của mình.
+- [x] Không còn `ENOSYS`, `not implemented`, `??????????` hay dòng `[stub]`.
+- [x] `make clean && make EXTRA_CFLAGS=-Werror` đạt trên NetBSD 10.1 (amd64).
+- [x] Output khớp mẫu cho file, thư mục, symlink, link gãy, device.
+- [x] Sai đường dẫn, thiếu tham số, tùy chọn lạ, thiếu quyền đều được xử lý đúng mã thoát.
+- [x] `make check` đạt và `tests/README.md` có kết quả thực tế kèm lý do ca bỏ qua.
+- [x] Báo cáo, slide và kịch bản demo đã có trong `docs/`.
+- [ ] Ba thành viên tập trình bày và giải thích phần code của mình.
 
 **Tùy chọn sau khi xong phần chính:** hiển thị file flags của NetBSD (`st_flags`,
 ví dụ `uchg`, `nodump`), chế độ in gọn một dòng. Thống nhất người phụ trách trước

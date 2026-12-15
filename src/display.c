@@ -78,7 +78,7 @@ void print_attributes(const char *path, const struct stat *attributes)
 
     snprintf(sizebuf, sizeof(sizebuf), "%jd bytes",
              (intmax_t)attributes->st_size);
-    printf("%-8s %-18sBlocks: %-10ju IO Block: %ju\n",
+    printf("%-8s %-18s Blocks: %-10ju IO Block: %ju\n",
            "Size:", sizebuf,
            (uintmax_t)attributes->st_blocks,
            (uintmax_t)attributes->st_blksize);
@@ -88,7 +88,7 @@ void print_attributes(const char *path, const struct stat *attributes)
     }
 
     format_device(attributes->st_dev, devbuf, sizeof(devbuf));
-    printf("Device:  %-18sInode:  %-11juLinks: %ju\n",
+    printf("Device:  %-18s Inode:  %-11ju Links: %ju\n",
            devbuf,
            (uintmax_t)attributes->st_ino,
            (uintmax_t)attributes->st_nlink);

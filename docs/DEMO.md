@@ -1,17 +1,36 @@
 # Kịch bản demo `fileinfo`
 
-Thời lượng khoảng 7–9 phút. Thực hiện trên NetBSD 10.1 amd64 bằng tài khoản thường từ thư mục gốc của repo. Dùng [slide PowerPoint](FILEINFO.pptx) và mở terminal song song.
+Thời lượng khoảng 7–9 phút. Thực hiện trên NetBSD 10.1 amd64 bằng tài khoản thường (shell `ksh` mặc định của NetBSD). Dùng [slide PowerPoint](FILEINFO.pptx) và mở terminal song song.
 
 ## Chuẩn bị trước khi trình bày
+
+Hãy vào đúng **thư mục gốc của repo** (thư mục chứa `Makefile`, `src/`, `include/`, `tests/`) trước khi build. Nếu chạy `make` ở nơi khác, như thư mục home `/home/nhuhoang`, BSD make báo `don't know how to make clean` hoặc `don't know how to make check`, và `fileinfo` không được tạo.
+
+Bước 1. Lấy repo về VM (chỉ cần làm một lần) rồi vào thư mục repo. Thư mục home `/home/nhuhoang` còn chứa `Makefile` và mã nguồn của bài khác, nên không build ở đó:
+
+```sh
+[ -d ~/unix ] || git clone https://github.com/hoanhoanbl/unix.git ~/unix
+cd ~/unix && git pull --ff-only
+ls Makefile src/main.c include/fileinfo.h tests/run_tests.sh
+```
+
+Dòng `ls` phải liệt kê đủ 4 file, không báo `No such file or directory`.
+
+Bước 2. Kiểm tra môi trường, build và chạy kiểm thử. Dùng `&&` để dừng ngay nếu build lỗi, tránh trỏ `BIN` tới file chưa tồn tại:
 
 ```sh
 uname -sr
 uname -m
 cc --version | head -n 1
-make clean && make EXTRA_CFLAGS=-Werror
-make check
+make clean && make EXTRA_CFLAGS=-Werror && make check
+```
 
-BIN="$PWD/fileinfo"
+Bước 3. Tạo dữ liệu thử. Lệnh `[ -x ... ]` kiểm tra `fileinfo` đã được build trước khi chạy tiếp:
+
+```sh
+REPO="$PWD"
+BIN="$REPO/fileinfo"
+[ -x "$BIN" ] || echo "Chưa có $BIN: quay lại bước 2"
 D=$(mktemp -d /tmp/fileinfo-demo.XXXXXX)
 cd "$D"
 printf 'NetBSD demo\n' > plain
@@ -26,7 +45,7 @@ ln -s missing broken
 
 ```sh
 "$BIN" plain hard
-stat -f 'device=%d inode=%i links=%l' plain hard
+stat -f 'device=%Hd,%Ld inode=%i links=%l' plain hard
 "$BIN" link
 "$BIN" -L link
 ```
@@ -57,7 +76,7 @@ Link gãy vẫn hiển thị ở chế độ mặc định. Với `-L`, đích k
 ## Kết thúc
 
 ```sh
-cd -
+cd "$REPO"
 rm -f "$D/plain" "$D/hard" "$D/link" "$D/broken"
 rmdir "$D/dir" "$D/shared" "$D"
 ```

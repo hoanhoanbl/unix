@@ -25,17 +25,29 @@ Ngày kiểm thử cuối trên máy demo: ................
 - **2026-12-15**, trên máy ảo NetBSD của chủ repo, bản khung trước khi đổi header:
   `make` build được; chạy `./fileinfo Makefile` báo `Function not implemented`
   đúng với stub; `make clean` xóa file `fileinfo`.
-- **Cần chạy lại** sau commit đổi header (thêm `follow_links`, `format_mode()`,
-  `get_link_target()`, `-D_NETBSD_SOURCE`):
+- **2026-12-15**, máy ảo của chủ repo (NetBSD 10.1 amd64, `cc (nb3 20231008)
+  10.5.0`), bản khung sau khi đổi header (commit `f6fa86d`: `follow_links`,
+  `format_mode()`, `get_link_target()`, `-D_NETBSD_SOURCE`), tải về bằng `ftp`:
+
+| Lệnh | Kết quả |
+|---|---|
+| `make clean && make EXTRA_CFLAGS=-Werror` | Đạt, không cảnh báo |
+| `./fileinfo Makefile` | `fileinfo: Makefile: Function not implemented`, `exit=1` (đúng với stub) |
+| `./fileinfo` | `usage: fileinfo path`, `exit=2` (đúng) |
+| `grep -i birth /usr/include/sys/stat.h` | Có `struct timespec st_birthtim` (kèm `st_birthtime`, `st_birthtimensec`) |
+| `make check` | Chưa chạy |
+
+Từ kết quả này: dùng `st_birthtim.tv_sec` và `st_birthtim.tv_nsec` cho dòng `Birth`
+trên NetBSD 10.1. Máy khác phiên bản cần xác nhận lại.
+
+Sau mỗi commit đổi header hoặc Makefile, người đổi chạy lại ba lệnh đầu rồi ghi kết
+quả (tên người chạy, phiên bản NetBSD) vào đây:
 
 ```sh
 make clean && make EXTRA_CFLAGS=-Werror
-./fileinfo Makefile; echo "exit=$?"     # mong đợi: Function not implemented, exit=1
-./fileinfo;          echo "exit=$?"     # mong đợi: usage, exit=2
-make check;          echo "exit=$?"     # mong đợi: no test cases yet, exit khác 0
+./fileinfo Makefile; echo "exit=$?"
+./fileinfo;          echo "exit=$?"
 ```
-
-Kết quả chạy lại (ghi tên người chạy và phiên bản NetBSD): ................
 
 ## Chạy tự động
 

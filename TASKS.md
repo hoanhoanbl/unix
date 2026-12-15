@@ -57,7 +57,8 @@ Quy ước:
   đúng chữ của `stat -f %HT` trên NetBSD để script kiểm thử so được:
   `Regular File`, `Directory`, `Symbolic Link`, `Fifo File`, `Socket`,
   `Character Device`, `Block Device`, dự phòng `Unknown`.
-  (Thành viên 3 xác nhận lại các chữ này trên máy ảo ở Mốc 0.)
+  (Đã xác nhận trên NetBSD 10.1 ngày 2026-12-15 cho cả 7 loại; `Block Device` đã thử
+  với `/dev/altmem0`.)
 - `format_mode()` luôn ghi đủ 10 ký tự + `'\0'`.
 - `get_link_target()` trả độ dài đích khi thành công, `buf` luôn kết thúc bằng
   `'\0'`. Trả `-1` kèm `errno` khi lỗi; `ENAMETOOLONG` nếu `buf` không đủ chỗ.
@@ -94,11 +95,16 @@ Các trường hợp riêng (chỉ khác những dòng ghi dưới đây):
 File:    /tmp/demo/readme-link -> /home/user/unix/README.md     # symbolic link
 File:    /tmp/demo/broken -> /tmp/demo/khong-ton-tai            # link gãy: vẫn in
 File:    /tmp/demo/x -> (unreadable: Permission denied)         # readlink() lỗi
-Size:    512 bytes (directory entry size, not total content)    # thư mục
-Rdev:    2,2                                                    # thêm dòng này cho char/block device
+Note:    Size is the directory entry itself, not the total size of its contents
+                                                                # thư mục: thêm dòng Note ngay sau dòng Size
+Rdev:    2,2                                                    # char/block device: thêm dòng này ngay sau dòng Device
 Owner:   (unknown) (1001)                                       # không tra được tên
 Birth:   (not available)                                        # hệ thống file không lưu
 ```
+
+Dòng `Size:` của thư mục vẫn giữ nguyên dạng `Size: N bytes  Blocks: N  IO Block: N`;
+ghi chú nằm ở dòng `Note:` riêng (script kiểm thử tìm dòng bắt đầu bằng `Note:` và
+có chữ `directory`).
 
 - Thời gian: `strftime("%Y-%m-%d %H:%M:%S")` + `.%09ld` (nano giây) + ` %z`, giờ
   địa phương (`localtime_r`).
@@ -137,7 +143,11 @@ usage: fileinfo [-L] path ...
       `s/S` (setuid, setgid) và `t/T` (sticky) tùy có quyền `x` hay không.
 - [ ] `get_link_target()`: dùng `readlink()` (hàm này **không** tự thêm `'\0'`);
       phát hiện bị cắt cụt khi kết quả `>= size`.
-- [ ] Kiểm tra: file có `chmod 4755`, `2755`, `1777`, `4644`, `1666`; link dài.
+- [ ] Kiểm tra: file `chmod 4755`, `2755`, `4644`, `2644`; thư mục `chmod 1777`,
+      `1666` (NetBSD không cho người dùng thường đặt sticky bit lên file thường); link dài.
+- [ ] `get_attributes()` gọi `lstat()` trước; chỉ `get_link_target()` (readlink) mới
+      được chạy sau đó, vì readlink làm đổi atime của link và dòng `Access:` phải
+      là giá trị `lstat()` đã đọc.
 
 **Ngoài code:** gộp báo cáo; viết phần lý thuyết `struct stat`, inode, khác nhau
 giữa `stat()` và `lstat()`, các loại file trong Unix.
@@ -166,7 +176,7 @@ báo với `EXTRA_CFLAGS=-Werror`.
 - [ ] 4 mốc thời gian `st_atim`, `st_mtim`, `st_ctim`, `st_birthtim` (tên trường
       Birth do Thành viên 3 xác nhận ở Mốc 0) với `localtime_r()` + `strftime()`.
 - [ ] Symbolic link: dòng `File:` in thêm `-> đích` qua `get_link_target()`.
-- [ ] Thư mục: ghi chú kích thước không phải tổng nội dung.
+- [ ] Thư mục: thêm dòng `Note:` ngay sau dòng `Size:` (xem Mẫu output).
 - [ ] Trong lúc chờ Thành viên 1: được viết file thử riêng (ví dụ `scratch.c` gọi
       thẳng `lstat()` rồi `print_attributes()`) để có dữ liệu thật. **Không** commit
       file thử này.
@@ -178,7 +188,7 @@ UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime
 
 ## Thành viên 3 — CLI, môi trường, kiểm thử
 
-**Tên:** ................................
+**Tên:** Nhu Hoang
 
 **File phụ trách:** `src/main.c`, `Makefile`, `README.md`, `tests/`
 
@@ -187,22 +197,22 @@ UID/GID và `/etc/passwd`/`/etc/group`, các mốc thời gian atime/mtime/ctime
 - [ ] Thu thập `uname -sr`, `uname -m`, `cc --version` của máy từng người vào bảng
       "Môi trường" trong `tests/README.md`; cùng nhóm chốt **máy demo** và điền vào
       mục "Môi trường làm việc" ở trên.
-- [ ] Xác nhận trên máy của mình (và đối chiếu với máy các bạn nếu bản NetBSD khác
+- [x] Xác nhận trên máy của mình (và đối chiếu với máy các bạn nếu bản NetBSD khác
       nhau): tên trường Birth (`grep birth /usr/include/sys/stat.h`), chữ của
       `stat -f %HT` cho từng loại file, các định dạng `stat -f` dùng để đối chiếu.
       Báo cả nhóm nếu khác với TASKS.md.
 
 **CLI (`src/main.c`):**
 
-- [ ] `getopt()` với `-L` và `-h`; tự kiểm tra `--help` trước khi gọi `getopt()`;
+- [x] `getopt()` với `-L` và `-h`; tự kiểm tra `--help` trước khi gọi `getopt()`;
       hỗ trợ `--` (đường dẫn bắt đầu bằng `-`).
-- [ ] `-h`/`--help`: in hướng dẫn ra `stdout`, mã `0`.
-- [ ] Nhiều đường dẫn: lỗi ở một đường dẫn vẫn chạy tiếp các đường dẫn còn lại.
-- [ ] Thông báo lỗi và mã thoát đúng mẫu ở trên.
+- [x] `-h`/`--help`: in hướng dẫn ra `stdout`, mã `0`.
+- [x] Nhiều đường dẫn: lỗi ở một đường dẫn vẫn chạy tiếp các đường dẫn còn lại.
+- [x] Thông báo lỗi và mã thoát đúng mẫu ở trên.
 
 **Kiểm thử (`tests/`):**
 
-- [ ] Viết `tests/run_tests.sh` (đã có khung): tự tạo dữ liệu thử trong thư mục
+- [x] Viết `tests/run_tests.sh` (đã có khung): tự tạo dữ liệu thử trong thư mục
       tạm, chạy `fileinfo`, so từng trường với `stat -f`, in PASS/FAIL. Chạy bằng
       `make check`. Script viết theo mẫu output, nên viết xong trước được dù code
       của Thành viên 1/2 chưa xong.

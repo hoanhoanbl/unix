@@ -5,7 +5,10 @@ Các ô trống bên dưới là việc **chưa hoàn thành**, không phải ch
 
 ## Phạm vi chung
 
-- Chương trình C chạy trên terminal Linux/POSIX, không cần GUI.
+- Chương trình C chạy trên terminal NetBSD. Máy ảo **NetBSD 10.1 (amd64)** của
+  nhóm trong VirtualBox là môi trường kiểm thử bản tích hợp và demo.
+- Thành viên có thể phát triển trên các bản NetBSD khác và dùng chung mã nguồn
+  qua Git. Dùng các API POSIX cho chức năng chính.
 - Nhận một đường dẫn file hoặc thư mục qua đối số dòng lệnh.
 - Hiển thị metadata của chính đối tượng đó; nhận diện được symbolic link.
 - Không cần liệt kê nội dung thư mục, duyệt đệ quy hay thay đổi file.
@@ -37,7 +40,8 @@ và không phát sinh cảnh báo khi biên dịch.
 - [ ] In đường dẫn và loại đối tượng qua `get_file_type()` của thành viên 1.
 - [ ] In kích thước byte, inode và số hard link.
 - [ ] Hiển thị quyền dạng ký tự (ví dụ `-rw-r--r--`) và bát phân (ví dụ `0644`).
-- [ ] Xử lý setuid, setgid, sticky bit (`s/S/t/T`) khi định dạng quyền.
+- [ ] Xử lý setuid, setgid, sticky bit (`s/S/t/T`) khi định dạng quyền. Makefile
+      bật `_XOPEN_SOURCE=700` để dùng `S_ISVTX` trên NetBSD.
 - [ ] Tra tên user/group bằng `getpwuid()`/`getgrgid()`; luôn hiển thị UID/GID,
       dùng ID làm dự phòng nếu không tra được tên.
 - [ ] Định dạng `atime`, `mtime`, `ctime` thành ngày giờ dễ đọc, có múi giờ.
@@ -59,13 +63,15 @@ bằng `stat()`/`lstat()` trong phần hiển thị.
 - [ ] Gọi hàm lấy thuộc tính rồi gọi hàm hiển thị theo giao diện đã thống nhất.
 - [ ] Báo lỗi kèm đường dẫn và nguyên nhân qua `stderr`.
 - [ ] Trả mã `0` khi thành công, khác `0` khi thất bại.
-- [ ] Kiểm tra build trên Linux bằng `make` với các cờ cảnh báo hiện có.
-- [ ] Thực hiện các ca trong `tests/README.md`, đối chiếu `stat` và `ls -ld`.
+- [ ] Xác nhận `uname -sr` và `uname -m` trên máy demo để ghi lại phiên bản và
+      kiến trúc. Kiểm tra `cc`, `make`, sau đó chạy `make clean && make`.
+- [ ] Thực hiện các ca trong `tests/README.md` trên máy demo. Đối chiếu kết quả với
+      `stat -x` và `ls -ld` của NetBSD theo hướng dẫn trong `README.md`.
 - [ ] Ghi kết quả thực tế; báo lỗi cho người phụ trách và kiểm tra lại sau khi sửa.
 - [ ] Cập nhật hướng dẫn build/chạy theo chương trình cuối cùng.
 
-**Bàn giao:** chương trình tích hợp chạy được trên Linux, hướng dẫn sử dụng và
-kết quả kiểm thử. Thành viên 1/2 vẫn tự kiểm tra phần mình trước khi bàn giao.
+**Bàn giao:** chương trình tích hợp chạy được trên NetBSD 10.1, hướng dẫn sử dụng
+và kết quả kiểm thử. Thành viên 1/2 vẫn tự kiểm tra phần mình trước khi bàn giao.
 
 ## Giao diện dùng chung — thống nhất trước khi code
 
@@ -88,7 +94,7 @@ void print_attributes(const char *path, const struct stat *attributes);
 1. Cả nhóm đọc header, nhận file phụ trách và tạo nhánh riêng.
 2. Thành viên 1 và 2 triển khai song song theo hợp đồng trên. Thành viên 2 có thể
    tạm dùng một `struct stat` mẫu trong bản thử riêng, không đưa dữ liệu giả vào bản nộp.
-3. Thành viên 3 chuẩn bị CLI và ca kiểm thử ngay trong thời gian đó.
+3. Thành viên 3 thử build khung trên máy NetBSD 10.1, rồi chuẩn bị CLI và ca kiểm thử.
 4. Ghép phần lấy thuộc tính trước, phần hiển thị sau; build lại sau mỗi lần ghép.
 5. Thành viên 3 chạy toàn bộ ca kiểm thử; mỗi người sửa lỗi phần mình.
 6. Cả nhóm xác nhận hết placeholder trước khi đánh dấu sản phẩm hoàn thành.
@@ -96,7 +102,7 @@ void print_attributes(const char *path, const struct stat *attributes);
 ## Điều kiện hoàn thành sản phẩm
 
 - [ ] Không còn stub `ENOSYS` hoặc nội dung hiển thị `not implemented`.
-- [ ] Build sạch cảnh báo trên Linux.
+- [ ] Build sạch cảnh báo bằng `make` trên máy demo NetBSD 10.1 (amd64).
 - [ ] File, thư mục và symbolic link hiển thị đúng các thuộc tính đã chốt.
 - [ ] Sai đường dẫn, thiếu tham số và thiếu quyền đều được xử lý rõ ràng.
 - [ ] Có kết quả kiểm thử thực tế, không chỉ danh sách test dự kiến.

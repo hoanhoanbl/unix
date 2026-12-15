@@ -25,10 +25,11 @@ cc --version | head -n 1
 make clean && make EXTRA_CFLAGS=-Werror && make check
 ```
 
-Bước 3. Tạo dữ liệu thử. Lệnh `[ -x ... ]` kiểm tra `fileinfo` đã được build trước khi chạy tiếp:
+Bước 3. Tạo dữ liệu thử. Khối lệnh tự `cd` về `~/unix` nên chạy được từ bất kỳ thư mục nào. Nếu in ra dòng `Chưa có ...`, dừng lại và làm lại bước 2, không chạy tiếp:
 
 ```sh
-REPO="$PWD"
+REPO="$HOME/unix"
+cd "$REPO"
 BIN="$REPO/fileinfo"
 [ -x "$BIN" ] || echo "Chưa có $BIN: quay lại bước 2"
 D=$(mktemp -d /tmp/fileinfo-demo.XXXXXX)

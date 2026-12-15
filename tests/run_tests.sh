@@ -67,11 +67,11 @@ skip_case() {
 # Fields of the first block in $OUT (layout in TASKS.md "Mẫu output đã chốt").
 f_line()   { sed -n "s/^$1:[[:space:]]*//p" "$OUT" | head -n 1; }
 f_size()   { sed -n 's/^Size:[[:space:]]*\([0-9][0-9]*\) bytes.*/\1/p' "$OUT" | head -n 1; }
-f_blocks() { sed -n 's/^Size:.*Blocks:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
+f_blocks() { sed -n 's/^Size:.*bytes[[:space:]][[:space:]]*Blocks:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
 f_ioblk()  { sed -n 's/^Size:.*IO Block:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
 f_device() { sed -n 's/^Device:[[:space:]]*\([0-9][0-9]*,[0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
-f_inode()  { sed -n 's/^Device:.*Inode:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
-f_links()  { sed -n 's/^Device:.*Links:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
+f_inode()  { sed -n 's/^Device:.*[0-9][[:space:]][[:space:]]*Inode:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
+f_links()  { sed -n 's/^Device:.*[0-9][[:space:]][[:space:]]*Links:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$OUT" | head -n 1; }
 f_modestr() { sed -n 's/^Mode:[[:space:]]*\([^ ]*\).*/\1/p' "$OUT" | head -n 1; }
 f_modeoct() { sed -n 's/^Mode:.*(\([0-7]*\)).*/\1/p' "$OUT" | head -n 1; }
 
